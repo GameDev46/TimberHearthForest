@@ -1,9 +1,9 @@
 ManifestFileVersion: 0
-CRC: 402891690
+CRC: 4130216384
 Hashes:
   AssetFileHash:
     serializedVersion: 2
-    Hash: 5adf97ec18a51e1978b94ae6c45cd527
+    Hash: b44b153a8033da3e0743da19a5b185a7
   TypeTreeHash:
     serializedVersion: 2
     Hash: aecb4aa7ad4da8c01d56f7d33dc6356e
@@ -22,8 +22,12 @@ ClassTypes:
 SerializeReferenceClassIdentifiers: []
 Assets:
 - Assets/Volumetric Clouds/VolumetricClouds.shader
+- Assets/Volumetric Clouds/CloudBlur.shader
+- Assets/Volumetric Clouds/CloudComposite.shader
+- Assets/Volumetric Clouds/Hidden_CloudComposite.mat
 - Assets/Volumetric Clouds/Worley3D.asset
 - Assets/Volumetric Clouds/HDR_LA_0.png
+- Assets/Volumetric Clouds/Hidden_CloudBlur.mat
 - Assets/Volumetric Clouds/VolumetricCloudsShadow.shader
 - Assets/Volumetric Clouds/VolumetricCloudMaterial.mat
 - Assets/Volumetric Clouds/VolumetricShadowMaterial.mat

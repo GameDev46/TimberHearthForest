@@ -15,8 +15,12 @@
         _PlanetRadius ("Planet Radius", Float) = 10
 
         _StepSize ("Step Size", Range(1, 100)) = 10
-        _SunStepSize ("Sun Step Size", Range(1, 100)) = 10
         _DenseStepSize ("Dense Step Size", Range(1, 10)) = 4
+
+        _SunStepSize ("Sun Step Size", Range(1, 100)) = 10
+        _DenseSunStepSize ("Dense Sun Step Size", Range(1, 100)) = 10
+
+        _MarchLightInterpolationDistance ("March Light Interpolation Size", Float) = 2.0
 
         _CloudScale ("Cloud Scale", Float) = 0.62
         _DensityMultiplier ("Density Multiplier", Float) = 1.16
@@ -98,8 +102,11 @@
             float _PlanetRadius;
 
             float _StepSize;
-            float _SunStepSize;
             float _DenseStepSize;
+            float _SunStepSize;
+            float _DenseSunStepSize;
+
+            float _MarchLightInterpolationDistance;
 
             float _CloudScale;
             float _DensityMultiplier;
@@ -243,17 +250,12 @@
                 return 1.0 / (1.0 + exp(-steepness * (x - threshold)));
             }
 
-            float GetDensity(float3 worldPos)
+            float GetDensity(float3 worldPos, float distanceToCenter, float sinAlpha, float cosAlpha)
             {
                 // Sample noise
                 float3 noiseSamplePos = (worldPos - _Center) * _CloudScale + _Offset;
 
                 // Rotate the clouds around the planet
-                float lengthToAngle = 10.0 / _OuterRadius;
-
-                float sinAlpha = sin(_CloudTime * lengthToAngle);
-                float cosAlpha = cos(_CloudTime * lengthToAngle);
-
                 float3x3 yRotationMatrix = float3x3(
                     cosAlpha, 0, sinAlpha,
                     0, 1, 0,
@@ -275,7 +277,7 @@
                 density = Sigmoid(density, _CloudSteepness, _DensityThreshold);
 
                 // Fade the noise towards the edges of the inner and out sphere
-                float height = distance(worldPos, _Center);
+                float height = distanceToCenter;
                 float h = (height - _InnerRadius) / (_OuterRadius - _InnerRadius);
 
                 // Add extra "whispy" detail towards the top edges of the cloud
@@ -334,7 +336,7 @@
 
             // Inspired by Sebastian Lague's implementation: https://www.youtube.com/watch?v=4QOcCGI6xOU&t=4s
             // which is also avaliable on GitHub: https://github.com/SebLague/Clouds/blob/master/Assets/Scripts/Clouds/Shaders/Clouds.shader
-            float MarchLight(float3 origin)
+            float MarchLight(float3 origin, float sinAlpha, float cosAlpha)
             {
                 Ray sunRay;
                 sunRay.origin = origin;
@@ -349,16 +351,26 @@
                 if (moonHit.didHit) return 0.0;
 
                 // Calulate the sampling step size
-                int numSteps = (hit.exitDist - hit.entryDist) / _SunStepSize;
+                int maxNumSteps = (hit.exitDist - hit.entryDist) / _DenseSunStepSize;
+
+                float stepDelta = _SunStepSize;
 
                 float3 position = origin;
                 float totalDensity = 0.0;
 
                 // Step through the cloud towards the sun to calculate the total cloud density
-                for (int i = 0; i < numSteps; i++)
+                for (int i = 0; i < maxNumSteps; i++)
                 {
-                    position += sunRay.dir * _SunStepSize;
-                    totalDensity += max(0.0, GetDensity(position) * _SunStepSize);
+                    position += sunRay.dir * stepDelta;
+                    
+                    float distanceToCenter = distance(position, _Center);
+                    if (distanceToCenter > _OuterRadius) break;
+
+                    float density = GetDensity(position, distanceToCenter, sinAlpha, cosAlpha);
+                    totalDensity += max(0.0, density * stepDelta);
+
+                    // Adjust the step size based on the cloud density
+                    stepDelta = lerp(_SunStepSize, _DenseSunStepSize, clamp(density * 1.0, 0.0, 1.0));
                 }
 
                 // Calculate the light recieved to the point in the cloud
@@ -459,32 +471,42 @@
 
                 float3 ambientColour = float3(0.0, 0.0, 0.0);
 
-                int numSteps = (outerHit.exitDist - outerHit.entryDist) / _StepSize;
-                numSteps += 100; // Safety steps
+                float stepDelta = _StepSize;
+                
+                // Used to approximate the light transmittance so that we don't have to MarchLight every step
+                float lightTransmittanceStart = 0.0;
+                float lightTransmittanceEnd = 0.0;
 
-                float dynamicStepSize = _StepSize;
+                float lightTransmittanceStartT = -2.0;
+                float lightTransmittanceEndT = -1.0;
+
+                float lightTransmittance = 0.0;
+                
+                // Calculate the max number of steps that the march could take 
+                int maxNumSteps = (outerHit.exitDist - outerHit.entryDist) / _DenseStepSize;
 
                 float3 normSunDir = normalize(_SunDirection);
                 float inverseCloudRegionHeight = 1.0 / (_OuterRadius - _InnerRadius);
 
                 float baseCloudDensity = (1.0 / max(_DensityThreshold, 0.1)) * _DensityMultiplier;    // Default is 1 / 0.65 * 1.0 = 1.538
                 float baseAirDensity = _AirDensity * 10.0;
+                
+                // Used for turbulence in the GetDensity function, precalculated to avoid repeated calculations
+                float lengthToAngle = 10.0 / _OuterRadius;
+                float sinAlpha = sin(_CloudTime * lengthToAngle);
+                float cosAlpha = cos(_CloudTime * lengthToAngle);
 
-                for (int step = 0; step < numSteps; step++)
+                for (int step = 0; step < maxNumSteps; step++)
                 {
                     // Check we are still inside the outer sphere
                     if (t > outerHit.exitDist) break;
 
+                    float3 worldPos = ray.origin + ray.dir * t;
+
                     // If we are inside the inner sphere then the density is 0 so skip
                     bool insideInner = innerHit.didHit && (t > innerHit.entryDist && t < innerHit.exitDist);
 
-                    // Reset the dynamic step size
-                    dynamicStepSize = _StepSize;
-
-                    float3 worldPos = ray.origin + ray.dir * t;
-
-                    // Prevent repeated and uneccesary calculations by initialising necessary values
-                    float lightTransmittance = 0.0;
+                    // Prevent repeated calculations by initialising necessary values
                     bool hasLightTransmittance = false;
 
                     float distanceToCenter = _PlanetRadius;
@@ -493,23 +515,40 @@
                     // Only calculate cloud light interaction in the cloud region
                     if (!insideInner) {
 
-                        float density = GetDensity(worldPos);
+                        float density = GetDensity(worldPos, distanceToCenter, sinAlpha, cosAlpha);
 
                         if (density > 0.0) {
                             float3 toPoint = (worldPos - _Center) / distanceToCenter;
 
-                            // Adjust the dynamic step size (smaller in dense clouds)
-                            float stepBlend = dot(normSunDir, toPoint) * 0.5 + 0.5; // [0, 1] where 0 is away from sun
-                            stepBlend *= 10.0;
+                            // Adjust the dynamic step size (smaller in dense nighttime clouds - daytime clouds are less plagued by banding)
+                            float stepBlend = dot(normSunDir, toPoint); // [-1, 1] where -1 is away from sun
+                            stepBlend *= -1.0;
                             stepBlend = clamp(stepBlend, 0.0, 1.0);
 
-                            if (density > 0.01) dynamicStepSize = lerp(_StepSize, _DenseStepSize, stepBlend);
+                            stepDelta = step = lerp(_StepSize, _DenseStepSize, clamp(density * 5.0, 0.0, 1.0) * stepBlend);
                             
                             float3 ambience = GetAmbience(distanceToCenter, toPoint, normSunDir);
-                            ambientColour += ambience * dynamicStepSize * density;
+                            ambientColour += ambience * stepDelta * density;
 
-                            lightTransmittance = MarchLight(worldPos);
-                            hasLightTransmittance = true;
+                            // Calculate the light transmittance from the sun to the point in the cloud
+                            if (t > lightTransmittanceStartT && t < lightTransmittanceEndT) {
+                                lightTransmittance = lerp(lightTransmittanceStart, lightTransmittanceEnd, (t - lightTransmittanceStartT) / (lightTransmittanceEndT - lightTransmittanceStartT));
+                                hasLightTransmittance = true;
+                            } else {
+                                if (lightTransmittanceEndT <= 0.0) {
+                                    lightTransmittanceEndT = t;
+                                    lightTransmittanceEnd = MarchLight(worldPos, sinAlpha, cosAlpha);
+                                }
+
+                                lightTransmittance = lightTransmittanceEnd;
+                                hasLightTransmittance = true;
+
+                                // Cache the light transmittance values for the next steps
+                                lightTransmittanceStartT = lightTransmittanceEndT;
+                                lightTransmittanceEndT = t + _DenseStepSize * _MarchLightInterpolationDistance;
+                                lightTransmittanceStart = lightTransmittanceEnd;
+                                lightTransmittanceEnd = MarchLight(worldPos + ray.dir * _DenseStepSize * _MarchLightInterpolationDistance, sinAlpha, cosAlpha);
+                            }
                             
                             // float sunDot = dot(toPoint, normSunDir);
 
@@ -517,12 +556,13 @@
                             // shadow = pow(shadow, _PlanetShadowSharpness);
                             // lightTransmittance *= (1.0 - shadow * _PlanetShadowStrength);
 
-                            float absorption = density * _LightAbsorptionThroughCloud * dynamicStepSize;
-                            float contribution = density * transmittance * lightTransmittance * phaseVal * dynamicStepSize;
+                            float absorption = density * _LightAbsorptionThroughCloud * stepDelta;
+                            float contribution = density * transmittance * lightTransmittance * phaseVal * stepDelta;
 
                             lightEnergy += contribution;
                             transmittance *= exp(-absorption);
 
+                            // If the transmittance is too low then simply break
                             if (transmittance < 0.01) { transmittance = 0.0; break; }
                         }
                     }
@@ -536,16 +576,34 @@
                         
                         if (fadeFactor > 0.001) {
                             // Only calculate light transmittance if required
-                            if (!hasLightTransmittance) lightTransmittance = MarchLight(worldPos);
+                            if (!hasLightTransmittance) {
+                                if (t > lightTransmittanceStartT && t < lightTransmittanceEndT) {
+                                    lightTransmittance = lerp(lightTransmittanceStart, lightTransmittanceEnd, (t - lightTransmittanceStartT) / (lightTransmittanceEndT - lightTransmittanceStartT));
+                                } else {
 
-                            float rayContribution = baseAirDensity * fadeFactor * transmittance * lightTransmittance * phaseVal * dynamicStepSize;
+                                    if (lightTransmittanceEndT <= 0.0) {
+                                        lightTransmittanceEndT = t;
+                                        lightTransmittanceEnd = MarchLight(worldPos, sinAlpha, cosAlpha);
+                                    }
+
+                                    lightTransmittance = lightTransmittanceEnd;
+
+                                    // Cache the light transmittance values for the next steps
+                                    lightTransmittanceStartT = lightTransmittanceEndT;
+                                    lightTransmittanceEndT = t + _DenseStepSize * _MarchLightInterpolationDistance;
+                                    lightTransmittanceStart = lightTransmittanceEnd;
+                                    lightTransmittanceEnd = MarchLight(worldPos + ray.dir * _DenseStepSize * _MarchLightInterpolationDistance, sinAlpha, cosAlpha);
+                                }
+                            }
+
+                            float rayContribution = baseAirDensity * fadeFactor * transmittance * lightTransmittance * phaseVal * stepDelta;
                             lightEnergy += rayContribution;
                         }
                     }
 
                     // Step forward (jitter prevents banding)
                     //float jitter = frac(sin(dot(blueNoise * 10.0, float2(12.9898,78.233))) * 43758.5453);
-                    t += dynamicStepSize;
+                    t += stepDelta;
                 }
 
                 float3 col = _SunColor.rgb * lightEnergy;
@@ -558,7 +616,7 @@
                 // Prevent oversaturation
                 // col = clamp(col, 0, 1);
 
-                return float4(col, alpha);
+                return float4(col * alpha, alpha);
             }
             ENDCG
         }

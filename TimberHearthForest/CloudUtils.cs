@@ -25,6 +25,8 @@ namespace TimberHearthForest
         private static AssetBundle volumetricCloudBundle;
         private static Material volumetricCloudMaterial;
         private static Material volumetricCloudShadowMaterial;
+        private static Material volumetricCloudCompositeMaterial;
+        private static Material volumetricCloudBlurMaterial;
 
         public static void SetModDirectoryPath(string dirPath)
         {
@@ -201,6 +203,9 @@ namespace TimberHearthForest
 
                     volumetricCloudMaterial = volumetricCloudBundle.LoadAsset<Material>("VolumetricCloudMaterial");
                     volumetricCloudShadowMaterial = volumetricCloudBundle.LoadAsset<Material>("VolumetricShadowMaterial");
+                    volumetricCloudCompositeMaterial = volumetricCloudBundle.LoadAsset<Material>("Hidden_CloudComposite");
+                    volumetricCloudBlurMaterial = volumetricCloudBundle.LoadAsset<Material>("Hidden_CloudBlur");
+
                 }
             }
             catch (Exception e)
@@ -224,6 +229,18 @@ namespace TimberHearthForest
                 return;
             }
 
+            if (volumetricCloudCompositeMaterial == null)
+            {
+                modConsole.WriteLine($"Failed to locate the volumetric cloud composite material from Assets/volumetricclouds", MessageType.Error);
+                return;
+            }
+
+            if (volumetricCloudBlurMaterial == null)
+            {
+                modConsole.WriteLine($"Failed to locate the volumetric cloud blur material from Assets/volumetricclouds", MessageType.Error);
+                return;
+            }
+
             // Setup the volumetric clouds material
             Material mat = volumetricCloudMaterial;
 
@@ -239,7 +256,7 @@ namespace TimberHearthForest
 
             mat.SetFloat("_StepSize", 10.0f);
             mat.SetFloat("_SunStepSize", 20.0f);
-            mat.SetFloat("_DenseStepSize", 4.0f); // The step size in the denser dark clouds (where banding is most prevalent)
+            mat.SetFloat("_DenseStepSize", 5.0f); // The step size in the denser dark clouds (where banding is most prevalent)
 
             mat.SetFloat("_CloudScale", 1.3f);
             mat.SetFloat("_DensityMultiplier", 1.0f);
@@ -282,6 +299,11 @@ namespace TimberHearthForest
             cloudRenderer.material = mat;
             cloudRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             cloudRenderer.receiveShadows = false;
+
+            CloudCompositeRenderer cloudCompositeRenderer = cloudSphere.AddComponent<CloudCompositeRenderer>();
+            cloudCompositeRenderer.blurMaterial = volumetricCloudBlurMaterial;
+            cloudCompositeRenderer.compositeMaterial = volumetricCloudCompositeMaterial;
+            cloudCompositeRenderer.enabled = true;
 
             // Setup the volumetric cloud's shadow material
             Material shadowMat = volumetricCloudShadowMaterial;

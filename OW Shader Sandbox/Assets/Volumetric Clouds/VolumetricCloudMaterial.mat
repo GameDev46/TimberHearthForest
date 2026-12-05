@@ -46,7 +46,8 @@ Material:
     - _CloudSteepness: 50
     - _CloudTime: 0
     - _DarknessThreshold: 0.2
-    - _DenseStepSize: 4
+    - _DenseStepSize: 5
+    - _DenseSunStepSize: 20
     - _Density: 1
     - _DensityMultiplier: 1
     - _DensityThreshold: 0.8
@@ -55,6 +56,7 @@ Material:
     - _InnerRadius: 285
     - _LightAbsorptionThroughCloud: 0.8
     - _LightAbsorptionTowardsSun: 0.4
+    - _MarchLightInterpolationDistance: 2.5
     - _MaxSteps: 64
     - _MinStepSize: 0.5
     - _MoonRadius: 90
@@ -68,7 +70,7 @@ Material:
     - _PlanetShadowSharpness: 1
     - _PlanetShadowStrength: 0
     - _StepSize: 10
-    - _SunStepSize: 20
+    - _SunStepSize: 30
     - _TopBottomFadeFactor: 0.5
     - _WarpScale: 120
     - _WarpStrength: 50

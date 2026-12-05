@@ -149,8 +149,9 @@ namespace TimberHearthForest
 
             // Update whether volumetric clouds are enabled
             bool volumetricCloudsEnabled = config.GetSettingsValue<string>("volumetricCloudsEnabled") == "Enabled";
-            bool volumetricCloudShadowsEnabled = config.GetSettingsValue<string>("volumetricCloudShadowsEnabled") == "Enabled";
             string volumetricCloudQuality = config.GetSettingsValue<string>("volumetricCloudQuality");
+            float volumetricCloudResolution = config.GetSettingsValue<float>("volumetricCloudResolution");
+            bool volumetricCloudShadowsEnabled = config.GetSettingsValue<string>("volumetricCloudShadowsEnabled") == "Enabled";
             string volumetricCloudSize = config.GetSettingsValue<string>("volumetricCloudSize");
             string volumetricCloudCoverage = config.GetSettingsValue<string>("volumetricCloudCoverage");
             string volumetricCloudTurbulence = config.GetSettingsValue<string>("volumetricCloudTurbulence");
@@ -160,8 +161,9 @@ namespace TimberHearthForest
 
             UpdateVolumetricCloudSettings(
                 volumetricCloudsEnabled,
-                volumetricCloudShadowsEnabled,
                 volumetricCloudQuality,
+                volumetricCloudResolution,
+                volumetricCloudShadowsEnabled,
                 volumetricCloudSize,
                 volumetricCloudCoverage,
                 volumetricCloudTurbulence,
@@ -239,8 +241,9 @@ namespace TimberHearthForest
 
             // Update whether volumetric clouds are enabled
             bool volumetricCloudsEnabled = ModHelper.Config.GetSettingsValue<string>("volumetricCloudsEnabled") == "Enabled";
-            bool volumetricCloudShadowsEnabled = ModHelper.Config.GetSettingsValue<string>("volumetricCloudShadowsEnabled") == "Enabled";
             string volumetricCloudQuality = ModHelper.Config.GetSettingsValue<string>("volumetricCloudQuality");
+            float volumetricCloudResolution = ModHelper.Config.GetSettingsValue<float>("volumetricCloudResolution");
+            bool volumetricCloudShadowsEnabled = ModHelper.Config.GetSettingsValue<string>("volumetricCloudShadowsEnabled") == "Enabled";
             string volumetricCloudSize = ModHelper.Config.GetSettingsValue<string>("volumetricCloudSize");
             string volumetricCloudCoverage = ModHelper.Config.GetSettingsValue<string>("volumetricCloudCoverage");
             string volumetricCloudTurbulence = ModHelper.Config.GetSettingsValue<string>("volumetricCloudTurbulence");
@@ -250,8 +253,9 @@ namespace TimberHearthForest
 
             UpdateVolumetricCloudSettings(
                 volumetricCloudsEnabled,
-                volumetricCloudShadowsEnabled,
                 volumetricCloudQuality,
+                volumetricCloudResolution,
+                volumetricCloudShadowsEnabled,
                 volumetricCloudSize,
                 volumetricCloudCoverage,
                 volumetricCloudTurbulence,
@@ -287,17 +291,17 @@ namespace TimberHearthForest
             }
         }
 
-        private void UpdateVolumetricCloudSettings(bool enabled, bool shadowsEnabled, string quality, string size, string coverage, string turbulence, string godRayStrength)
+        private void UpdateVolumetricCloudSettings(bool enabled, string quality, float resolution, bool shadowsEnabled, string size, string coverage, string turbulence, string godRayStrength)
         {
             float rayStepSize = 10.0f;
             float sunRayStepSize = 20.0f;
 
             switch (quality)
             {
-                case "Ultra":   rayStepSize = 5.0f; sunRayStepSize = 10.0f; break;
-                case "High":    rayStepSize = 7.0f; sunRayStepSize = 12.0f; break;
-                case "Medium":  rayStepSize = 10.0f; sunRayStepSize = 20.0f; break;
-                case "Low":     rayStepSize = 20.0f; sunRayStepSize = 30.0f; break;
+                case "Ultra":   rayStepSize = 5.0f; sunRayStepSize = 20.0f; break;
+                case "High":    rayStepSize = 7.0f; sunRayStepSize = 25.0f; break;
+                case "Medium":  rayStepSize = 10.0f; sunRayStepSize = 30.0f; break;
+                case "Low":     rayStepSize = 20.0f; sunRayStepSize = 45.0f; break;
                 default:
                     ModHelper.Console.WriteLine($"Unknown volumetric cloud quality setting: {quality}", MessageType.Error);
                     break;
@@ -373,6 +377,9 @@ namespace TimberHearthForest
                     cloud?.SetActive(enabled);
                     shadowCloud?.SetActive(enabled);
                 }
+
+                CloudCompositeRenderer cloudCompositeRenderer = cloud?.GetComponent<CloudCompositeRenderer>();
+                if (cloudCompositeRenderer != null) cloudCompositeRenderer.resolutionScale = resolution;
 
                 Material cloudMat = cloud.GetComponent<MeshRenderer>()?.material;
                 if (cloudMat != null)
