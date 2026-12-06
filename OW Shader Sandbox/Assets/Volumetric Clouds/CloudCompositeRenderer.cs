@@ -19,6 +19,8 @@ public class CloudCompositeRenderer : MonoBehaviour
 
     private class CameraData
     {
+        public bool isGameCamera;
+
         public CommandBuffer cmd;
 
         public RenderTexture cloudRenderTexture;
@@ -48,6 +50,9 @@ public class CloudCompositeRenderer : MonoBehaviour
 
     private void RenderClouds(Camera camera)
     {
+        if (camera == null) return;
+        if (camera.gameObject.activeInHierarchy == false && camera.enabled == false) return;
+
         cloudMaterial = meshRenderer.sharedMaterial;
         if (cloudMaterial == null || blurMaterial == null || compositeMaterial == null) return;
 
@@ -56,6 +61,11 @@ public class CloudCompositeRenderer : MonoBehaviour
         {
             // Create a new CameraData for this camera
             camData = new CameraData();
+
+            camData.isGameCamera = IsValidCamera(camera);
+
+            // Prevent the addition of command buffers for non-game cameras
+            if (!camData.isGameCamera) return;
 
             camData.cmd = new CommandBuffer();
             camData.cmd.name = "Volumetric Clouds";
@@ -68,6 +78,8 @@ public class CloudCompositeRenderer : MonoBehaviour
             // Add the new CameraData to cameraData
             cameraData.Add(camera, camData);
         }
+
+        if (!camData.isGameCamera) return;
 
         EnsureRenderTexture(camera, camData);
         EnsureBlurRenderTexture(camera, camData);
@@ -101,6 +113,12 @@ public class CloudCompositeRenderer : MonoBehaviour
             BuiltinRenderTextureType.CameraTarget,
             compositeMaterial
         );
+    }
+
+    private bool IsValidCamera(Camera cam)
+    {
+        if (cam.transform.name.Contains("HUD")) return false;
+        return true;
     }
 
     private void EnsureRenderTexture(Camera camera, CameraData camData)
@@ -190,15 +208,9 @@ public class CloudCompositeRenderer : MonoBehaviour
 
             if (cam != null && camData.cmd != null)
             {
-                cam.RemoveCommandBuffer(
-                    CameraEvent.AfterForwardAlpha,
-                    camData.cmd
-                );
+                cam.RemoveCommandBuffer(CameraEvent.AfterForwardAlpha, camData.cmd);
 
-                if ((camData.originalDepthTextureMode & DepthTextureMode.Depth) == 0)
-                {
-                    cam.depthTextureMode &= ~DepthTextureMode.Depth;
-                }
+                if ((camData.originalDepthTextureMode & DepthTextureMode.Depth) == 0) cam.depthTextureMode &= ~DepthTextureMode.Depth;
 
                 camData.cmd.Release();
                 camData.cmd = null;

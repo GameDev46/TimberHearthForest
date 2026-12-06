@@ -22,7 +22,7 @@ namespace TimberHearthForest
             // If the first step doesn't exist then return null
             if (go == null)
             {
-                console.WriteLine($"Couldn't find object at path: {path}, failed to locate {stepNames[0]}", MessageType.Error);
+                if (console != null) console.WriteLine($"Couldn't find object at path: {path}, failed to locate {stepNames[0]}", MessageType.Error);
                 return null;
             }
 
@@ -44,7 +44,7 @@ namespace TimberHearthForest
                 // If the next step doesn't exist then return null
                 if (next_step == null)
                 {
-                    console.WriteLine($"Couldn't find object at path: {path}, failed to locate {stepNames[i]}", MessageType.Error);
+                    if (console != null) console.WriteLine($"Couldn't find object at path: {path}, failed to locate {stepNames[i]}", MessageType.Error);
                     return null;
                 }
 

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -22,8 +23,13 @@ namespace TimberHearthForest
         private MeshRenderer meshRenderer;
         private MeshFilter meshFilter;
 
+        private const string HELMET_MESH_PATH = "Player_Body/PlayerCamera/Helmet/HelmetRoot/HelmetMesh";
+        private readonly List<MeshRenderer> hudRenderers = new List<MeshRenderer>();
+
         private class CameraData
         {
+            public bool isGameCamera;
+
             public CommandBuffer cmd;
 
             public RenderTexture cloudRenderTexture;
@@ -48,11 +54,31 @@ namespace TimberHearthForest
 
             meshFilter = GetComponent<MeshFilter>();
 
+            hudRenderers.Clear();
+            StartCoroutine(GetHelmetHudRenderers());
+
             Camera.onPreRender += RenderClouds;
+        }
+
+        private IEnumerator GetHelmetHudRenderers()
+        {
+            while (hudRenderers.Count <= 0)
+            {
+                yield return new WaitForSeconds(1.0f);
+
+                GameObject helmetMeshObj = PropFinderUtils.GetGameObjectAtPath(HELMET_MESH_PATH, null);
+                if (helmetMeshObj == null) continue;
+
+                hudRenderers.Clear();
+                helmetMeshObj.GetComponentsInChildren<MeshRenderer>(true, hudRenderers);
+            }
         }
 
         private void RenderClouds(Camera camera)
         {
+            if (camera == null) return;
+            if (camera.gameObject.activeInHierarchy == false && camera.enabled == false) return;
+
             cloudMaterial = meshRenderer.sharedMaterial;
             if (cloudMaterial == null || blurMaterial == null || compositeMaterial == null) return;
 
@@ -61,6 +87,11 @@ namespace TimberHearthForest
             {
                 // Create a new CameraData for this camera
                 camData = new CameraData();
+
+                camData.isGameCamera = IsValidCamera(camera);
+
+                // Prevent the addition of command buffers for non-game cameras
+                if (!camData.isGameCamera) return;
 
                 camData.cmd = new CommandBuffer();
                 camData.cmd.name = "Volumetric Clouds";
@@ -73,6 +104,8 @@ namespace TimberHearthForest
                 // Add the new CameraData to cameraData
                 cameraData.Add(camera, camData);
             }
+
+            if (!camData.isGameCamera) return;
 
             EnsureRenderTexture(camera, camData);
             EnsureBlurRenderTexture(camera, camData);
@@ -106,6 +139,26 @@ namespace TimberHearthForest
                 BuiltinRenderTextureType.CameraTarget,
                 compositeMaterial
             );
+
+            // Draw the HUD elements over the clouds
+            foreach (MeshRenderer hudRenderer in hudRenderers)
+            {
+                if (hudRenderer == null || !hudRenderer.enabled || !hudRenderer.gameObject.activeInHierarchy) continue;
+
+                // Skip the helmet's UV renderer
+                if (hudRenderer.transform.parent.name == "HelmetUVRenderer") continue;
+
+                Material hudMat = hudRenderer.sharedMaterial;
+                if (hudMat == null) continue;
+
+                camData.cmd.DrawRenderer(hudRenderer, hudMat);
+            }
+        }
+
+        private bool IsValidCamera(Camera cam)
+        {
+            if (cam.transform.name.Contains("HUD")) return false;
+            return true;
         }
 
         private void EnsureRenderTexture(Camera camera, CameraData camData)
@@ -195,15 +248,9 @@ namespace TimberHearthForest
 
                 if (cam != null && camData.cmd != null)
                 {
-                    cam.RemoveCommandBuffer(
-                        CameraEvent.AfterForwardAlpha,
-                        camData.cmd
-                    );
+                    cam.RemoveCommandBuffer(CameraEvent.AfterForwardAlpha, camData.cmd);
 
-                    if ((camData.originalDepthTextureMode & DepthTextureMode.Depth) == 0)
-                    {
-                        cam.depthTextureMode &= ~DepthTextureMode.Depth;
-                    }
+                    if ((camData.originalDepthTextureMode & DepthTextureMode.Depth) == 0) cam.depthTextureMode &= ~DepthTextureMode.Depth;
 
                     camData.cmd.Release();
                     camData.cmd = null;
