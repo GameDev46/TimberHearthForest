@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -24,11 +25,17 @@ namespace TimberHearthForest
         private MeshFilter meshFilter;
 
         private const string HELMET_MESH_PATH = "Player_Body/PlayerCamera/Helmet/HelmetRoot/HelmetMesh";
-        private readonly List<MeshRenderer> hudRenderers = new List<MeshRenderer>();
+        private readonly List<MeshRenderer> helmetHudRenderers = new List<MeshRenderer>();
+
+        private const string SHIP_HUD_PATH = "ShipScreenSpaceUI";
+        private readonly List<MeshRenderer> shipHudRenderers = new List<MeshRenderer>();
 
         private class CameraData
         {
             public bool isGameCamera;
+
+            public bool displayHelmetHUD;
+            public bool displayShipHUD;
 
             public CommandBuffer cmd;
 
@@ -54,23 +61,40 @@ namespace TimberHearthForest
 
             meshFilter = GetComponent<MeshFilter>();
 
-            hudRenderers.Clear();
+            helmetHudRenderers.Clear();
             StartCoroutine(GetHelmetHudRenderers());
+
+            shipHudRenderers.Clear();
+            StartCoroutine(GetShipHudRenderers());  
 
             Camera.onPreRender += RenderClouds;
         }
 
         private IEnumerator GetHelmetHudRenderers()
         {
-            while (hudRenderers.Count <= 0)
+            while (helmetHudRenderers.Count <= 0)
             {
                 yield return new WaitForSeconds(1.0f);
 
                 GameObject helmetMeshObj = PropFinderUtils.GetGameObjectAtPath(HELMET_MESH_PATH, null);
                 if (helmetMeshObj == null) continue;
 
-                hudRenderers.Clear();
-                helmetMeshObj.GetComponentsInChildren<MeshRenderer>(true, hudRenderers);
+                helmetHudRenderers.Clear();
+                helmetMeshObj.GetComponentsInChildren<MeshRenderer>(true, helmetHudRenderers);
+            }
+        }
+
+        private IEnumerator GetShipHudRenderers()
+        {
+            while (shipHudRenderers.Count <= 0)
+            {
+                yield return new WaitForSeconds(1.0f);
+
+                GameObject shipHudObj = PropFinderUtils.GetGameObjectAtPath("ShipScreenSpaceUI", null);
+                if (shipHudObj == null) continue;
+
+                shipHudRenderers.Clear();
+                shipHudObj.GetComponentsInChildren<MeshRenderer>(true, shipHudRenderers);
             }
         }
 
@@ -89,6 +113,11 @@ namespace TimberHearthForest
                 camData = new CameraData();
 
                 camData.isGameCamera = IsValidCamera(camera);
+
+                // Only the Player's camera should display the Helmet HUD elements over the clouds
+                camData.displayHelmetHUD = camera.transform.name == "PlayerCamera";
+                // Only the Player's camera and the Landing Camera should display the Ship HUD elements over the clouds
+                camData.displayShipHUD = camera.transform.name == "PlayerCamera" || camera.transform.name == "LandingCamera";
 
                 // Prevent the addition of command buffers for non-game cameras
                 if (!camData.isGameCamera) return;
@@ -113,7 +142,7 @@ namespace TimberHearthForest
             camData.cmd.Clear();
 
             camData.cmd.SetRenderTarget(camData.cloudRenderTexture);
-            camData.cmd.ClearRenderTarget(false, true, Color.clear);
+            camData.cmd.ClearRenderTarget(false, true, UnityEngine.Color.clear);
 
             /*camData.cmd.SetViewProjectionMatrices(
                 camera.worldToCameraMatrix,
@@ -140,18 +169,35 @@ namespace TimberHearthForest
                 compositeMaterial
             );
 
-            // Draw the HUD elements over the clouds
-            foreach (MeshRenderer hudRenderer in hudRenderers)
+            if (camData.displayShipHUD)
             {
-                if (hudRenderer == null || !hudRenderer.enabled || !hudRenderer.gameObject.activeInHierarchy) continue;
+                // Draw the ship HUD elements over the clouds
+                foreach (MeshRenderer hudRenderer in shipHudRenderers)
+                {
+                    if (hudRenderer == null || !hudRenderer.enabled || !hudRenderer.gameObject.activeInHierarchy) continue;
 
-                // Skip the helmet's UV renderer
-                if (hudRenderer.transform.parent.name == "HelmetUVRenderer") continue;
+                    Material hudMat = hudRenderer.sharedMaterial;
+                    if (hudMat == null) continue;
 
-                Material hudMat = hudRenderer.sharedMaterial;
-                if (hudMat == null) continue;
+                    camData.cmd.DrawRenderer(hudRenderer, hudMat);
+                }
+            }
 
-                camData.cmd.DrawRenderer(hudRenderer, hudMat);
+            if (camData.displayHelmetHUD)
+            {
+                // Draw the helmet HUD elements over the clouds
+                foreach (MeshRenderer hudRenderer in helmetHudRenderers)
+                {
+                    if (hudRenderer == null || !hudRenderer.enabled || !hudRenderer.gameObject.activeInHierarchy) continue;
+
+                    // Skip the helmet's UV renderer
+                    if (hudRenderer.transform.parent.name == "HelmetUVRenderer") continue;
+
+                    Material hudMat = hudRenderer.sharedMaterial;
+                    if (hudMat == null) continue;
+
+                    camData.cmd.DrawRenderer(hudRenderer, hudMat);
+                }
             }
         }
 
@@ -261,6 +307,10 @@ namespace TimberHearthForest
             }
 
             cameraData.Clear();
+
+            // Switch the mesh renderer for the legacy clouds on as opposed to the composite renderer
+            meshRenderer = GetComponent<MeshRenderer>();
+            meshRenderer.enabled = true;
         }
     }
 }

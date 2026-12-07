@@ -2,6 +2,10 @@
   "$schema": "https://raw.githubusercontent.com/ow-mods/owml/master/schemas/config_schema.json",
   "enabled": true,
   "settings": {
+    "generalSettingsSplit": {
+      "type": "separator",
+      "title": "General Settings"
+    },
     "treeDensity": {
       "title": "Tree Density",
       "type": "selector",
@@ -41,7 +45,9 @@
       "tooltip": "Controls the amount of clouds around Timber Hearth"
     },
     "hitboxSeparator": {
-      "type": "separator"
+      "type": "separator",
+      "title": "Collisions",
+      "dots": false
     },
     "treeCollidersEnabled": {
       "title": "Tree Collision",
@@ -54,7 +60,9 @@
       "tooltip": "Toggles on/off tree colliders"
     },
     "fireflySeparator": {
-      "type": "separator"
+      "type": "separator",
+      "title": "Fireflies",
+      "dots": false
     },
     "fireflyEnabled": {
       "title": "Fireflies Visible",
@@ -81,7 +89,9 @@
       "tooltip": "Controls the amount of firefly emitters on Timber Hearth"
     },
     "birdSongSeparator": {
-      "type": "separator"
+      "type": "separator",
+      "title": "Bird Song",
+      "dots": false
     },
     "birdSongVolume": {
       "title": "Bird Song Volume",
@@ -92,7 +102,8 @@
       "tooltip": "Adjusts the volume of the bird song on Timber Hearth"
     },
     "volumetricSeparator": {
-      "type": "separator"
+      "type": "separator",
+      "title": "Volumetric Clouds Settings"
     },
     "volumetricCloudsEnabled": {
       "title": "Volumetric Clouds",
@@ -103,6 +114,11 @@
         "Disabled"
       ],
       "tooltip": "Toggles on/off volumetric clouds (experimental)"
+    },
+    "volumetricCloudQualitySeparator": {
+      "type": "separator",
+      "title": "Quality",
+      "dots": false
     },
     "volumetricCloudQuality": {
       "title": "Volumetric Cloud Quality",
@@ -124,6 +140,21 @@
       "max": 1.0,
       "tooltip": "Controls the resolution of the volumetric clouds, lower resolution is less performance intensive"
     },
+    "volumetricCloudUseLegacy": {
+      "title": "Use Legacy Volumetric Clouds",
+      "type": "selector",
+      "value": "Disabled",
+      "options": [
+        "Enabled",
+        "Disabled"
+      ],
+      "tooltip": "Legacy clouds ignore the resolution setting (equivalent to max resolution) but fix some visual artifacts that can occur in the new clouds"
+    },
+    "volumetricCloudShadowsSeparator": {
+      "type": "separator",
+      "title": "Shadows",
+      "dots": false
+    },
     "volumetricCloudShadowsEnabled": {
       "title": "Volumetric Cloud Shadows",
       "type": "selector",
@@ -133,6 +164,11 @@
         "Disabled"
       ],
       "tooltip": "Toggles on/off volumetric cloud shadows (experimental)"
+    },
+    "volumetricCloudVisualsSeparator": {
+      "type": "separator",
+      "title": "Visuals",
+      "dots": false
     },
     "dynamicWeather": {
       "title": "Dynamic Weather",
@@ -180,6 +216,11 @@
       ],
       "tooltip": "Controls the turbulence of the volumetric clouds"
     },
+    "godRaySeparator": {
+      "type": "separator",
+      "title": "God Rays",
+      "dots": false
+    },
     "godRayStrength": {
       "title": "Volumetric Cloud God Rays",
       "type": "selector",
@@ -195,7 +236,8 @@
       "tooltip": "Controls the strength of the god rays for the volumetric clouds - WARNING: Very Performance Intensive!!!"
     },
     "landingPadSeparator": {
-      "type": "separator"
+      "type": "separator",
+      "title": "Geyser Landing Pad"
     },
     "geyserLandingPadEnabled": {
       "title": "Geyser Landing Pad",
@@ -208,7 +250,8 @@
       "tooltip": "When enabled, a landing pad is added to the side of the giant geyser on Timber Hearth"
     },
     "optimisationSeparator": {
-      "type": "separator"
+      "type": "separator",
+      "title": "Optimisations"
     },
     "treeOcclusionOptimisation": {
       "title": "Tree Occlusion Optimisation",

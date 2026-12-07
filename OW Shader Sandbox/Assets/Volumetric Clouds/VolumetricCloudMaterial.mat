@@ -56,7 +56,7 @@ Material:
     - _InnerRadius: 285
     - _LightAbsorptionThroughCloud: 0.8
     - _LightAbsorptionTowardsSun: 0.4
-    - _MarchLightInterpolationDistance: 2.5
+    - _MarchLightInterpolationDistance: 2
     - _MaxSteps: 64
     - _MinStepSize: 0.5
     - _MoonRadius: 90

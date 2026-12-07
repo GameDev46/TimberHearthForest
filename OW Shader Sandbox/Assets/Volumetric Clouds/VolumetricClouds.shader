@@ -441,8 +441,43 @@
                 // Sample the camera's depth texture
                 float2 uv = i.screenPos.xy / i.screenPos.w;
 
-                float rawDepth = SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, uv);
-                float linearDepth = LinearEyeDepth(rawDepth);
+                float2 texel = 1.0 / i.screenPos.w;
+
+                float2 uvOffsets[5] = {
+                    float2(0.0 , 0.0),
+                    float2(texel.x, 0.0),
+                    float2(-texel.x, 0.0),
+                    float2(0.0, texel.y),
+                    float2(0.0, -texel.y)
+                };
+
+                float centralPower = 0.96;
+
+                float weights[5] = {
+                    centralPower,
+                    (1.0 - centralPower) * 0.25,
+                    (1.0 - centralPower) * 0.25,
+                    (1.0 - centralPower) * 0.25,
+                    (1.0 - centralPower) * 0.25
+                };
+
+                float blurredDepth = 0.0;
+                
+                [unroll]
+                for (int j = 0; j < 5; j++)
+                {
+                    float2 offsetUV = uv + uvOffsets[j];
+                    float rawDepthSample = SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, offsetUV);
+                    float linearDepthSample = LinearEyeDepth(rawDepthSample);
+                    blurredDepth += weights[j] * linearDepthSample;
+                }
+
+                //float rawDepth = SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, uv);
+                //float linearDepth = LinearEyeDepth(rawDepth);
+
+                float linearDepth = blurredDepth;
+
+                //linearDepth = maxDepth;
                 
                 // Convert the camera's depth to a ray distance for easier comparison
                 float rayDepth = linearDepth * viewLength;
@@ -525,7 +560,7 @@
                             stepBlend *= -1.0;
                             stepBlend = clamp(stepBlend, 0.0, 1.0);
 
-                            stepDelta = step = lerp(_StepSize, _DenseStepSize, clamp(density * 5.0, 0.0, 1.0) * stepBlend);
+                            stepDelta = lerp(_StepSize, _DenseStepSize, clamp(density * 5.0, 0.0, 1.0) * stepBlend);
                             
                             float3 ambience = GetAmbience(distanceToCenter, toPoint, normSunDir);
                             ambientColour += ambience * stepDelta * density;

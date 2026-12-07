@@ -157,6 +157,8 @@ namespace TimberHearthForest
             string volumetricCloudTurbulence = config.GetSettingsValue<string>("volumetricCloudTurbulence");
             string volumetricCloudGodRayStrength = config.GetSettingsValue<string>("godRayStrength");
 
+            bool useLegacyClouds = config.GetSettingsValue<string>("volumetricCloudUseLegacy") == "Enabled";
+
             dynamicWeatherEnabled = config.GetSettingsValue<string>("dynamicWeather") == "Enabled";
 
             UpdateVolumetricCloudSettings(
@@ -167,7 +169,8 @@ namespace TimberHearthForest
                 volumetricCloudSize,
                 volumetricCloudCoverage,
                 volumetricCloudTurbulence,
-                volumetricCloudGodRayStrength
+                volumetricCloudGodRayStrength,
+                useLegacyClouds
             );
 
             // Update whether clouds are enabled
@@ -249,6 +252,8 @@ namespace TimberHearthForest
             string volumetricCloudTurbulence = ModHelper.Config.GetSettingsValue<string>("volumetricCloudTurbulence");
             string volumetricCloudGodRayStrength = ModHelper.Config.GetSettingsValue<string>("godRayStrength");
 
+            bool useLegacyClouds = ModHelper.Config.GetSettingsValue<string>("volumetricCloudUseLegacy") == "Enabled";
+
             dynamicWeatherEnabled = ModHelper.Config.GetSettingsValue<string>("dynamicWeather") == "Enabled";
 
             UpdateVolumetricCloudSettings(
@@ -259,7 +264,8 @@ namespace TimberHearthForest
                 volumetricCloudSize,
                 volumetricCloudCoverage,
                 volumetricCloudTurbulence,
-                volumetricCloudGodRayStrength
+                volumetricCloudGodRayStrength,
+                useLegacyClouds
             );
 
             // Apply the initial cloud visibility setting
@@ -291,7 +297,7 @@ namespace TimberHearthForest
             }
         }
 
-        private void UpdateVolumetricCloudSettings(bool enabled, string quality, float resolution, bool shadowsEnabled, string size, string coverage, string turbulence, string godRayStrength)
+        private void UpdateVolumetricCloudSettings(bool enabled, string quality, float resolution, bool shadowsEnabled, string size, string coverage, string turbulence, string godRayStrength, bool useLegacyClouds)
         {
             float rayStepSize = 10.0f;
             float sunRayStepSize = 20.0f;
@@ -379,7 +385,11 @@ namespace TimberHearthForest
                 }
 
                 CloudCompositeRenderer cloudCompositeRenderer = cloud?.GetComponent<CloudCompositeRenderer>();
-                if (cloudCompositeRenderer != null) cloudCompositeRenderer.resolutionScale = resolution;
+                if (cloudCompositeRenderer != null)
+                {
+                    cloudCompositeRenderer.enabled = !useLegacyClouds;
+                    cloudCompositeRenderer.resolutionScale = resolution;
+                }
 
                 Material cloudMat = cloud.GetComponent<MeshRenderer>()?.material;
                 if (cloudMat != null)
