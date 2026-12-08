@@ -117,25 +117,34 @@
 				return o;
             }
 
+            float4 SampleCloudTex(float3 uvw)
+            {
+                return UNITY_SAMPLE_TEX3D_LOD(_CloudNoiseTex, frac(uvw), 0);
+            }
+
             float2 Noise(float3 p)
             {
                 // Sample the 3D noise texture (significantly faster then generating noise on the go)
-                float3 uvw = p / _OuterRadius;
-                uvw = frac(uvw);
+                float3 uvw = p / max(_OuterRadius, 0.001);
 
-                float4 noise = UNITY_SAMPLE_TEX3D_LOD(_CloudNoiseTex, uvw, 0);
+                // Stretch along the x and z axis for jet streams
+                float spinStrength = saturate(uvw.y * uvw.y * uvw.y);
+
+                uvw.xz *= lerp(0.7, 0.4, spinStrength);
+                uvw.y *= lerp(1.25, 1.45, spinStrength);
+
+                float4 noise = SampleCloudTex(uvw + float3(0.873, -0.549, 0.891) * 0.008 * _CloudTime);
+                float4 detailNoise = SampleCloudTex(uvw * 4.753 + float3(0.284, 0.716, 0.423));
 
                 float base   = noise.r;
                 float edge   = noise.g;
                 float detail = noise.b;
                 float warp   = noise.a;
 
-                float density = base;
+                float density = base * 1.2 - detailNoise.r * 0.25;
+                float erosion = (detail + detailNoise.b * 1.5) * edge * _ErosionStrength;
 
-                // Erode edges only
-                density -= detail * edge * _ErosionStrength;
-
-                density = saturate(density);
+                density = saturate((density - erosion) * 1.12);
                 return float2(density, detail);
             }
 
@@ -144,17 +153,12 @@
                 return 1.0 / (1.0 + exp(-steepness * (x - threshold)));
             }
 
-            float GetDensity(float3 worldPos)
+            float GetDensity(float3 worldPos, float sinAlpha, float cosAlpha)
             {
                 // Sample noise
                 float3 noiseSamplePos = (worldPos - _Center) * _CloudScale + _Offset;
 
                 // Rotate the clouds around the planet
-                float lengthToAngle = 10.0 / _OuterRadius;
-
-                float sinAlpha = sin(_CloudTime * lengthToAngle);
-                float cosAlpha = cos(_CloudTime * lengthToAngle);
-
                 float3x3 yRotationMatrix = float3x3(
                     cosAlpha, 0, sinAlpha,
                     0, 1, 0,
@@ -162,14 +166,7 @@
                 );
 
                 float3 rotatedNoiseSamplePos = mul(yRotationMatrix, noiseSamplePos);
-
-                // Move the wind noise to help make the cloud movement more dynamic
-                float3 movedNoiseSamplePos = noiseSamplePos + float3(sinAlpha, 0, cosAlpha) * 10.0;
-
-                float4 warpNoise = UNITY_SAMPLE_TEX3D_LOD(_CloudNoiseTex, frac(movedNoiseSamplePos * 0.00001 * _WarpScale), 0);
-                float3 distortOffset = float3(warpNoise.r - 0.5, warpNoise.g - 0.5, warpNoise.b - 0.5) * _CloudScale * _WarpStrength;
-
-                float2 noiseData = Noise(rotatedNoiseSamplePos + distortOffset);
+                float2 noiseData = Noise(rotatedNoiseSamplePos);
 
                 float density = noiseData.x;
                 float detail = noiseData.y;
@@ -178,7 +175,7 @@
                 density = Sigmoid(density, _CloudSteepness, _DensityThreshold);
 
                 // Fade the noise towards the edges of the inner and out sphere
-                float height = distance(worldPos, _Center);
+                float height = length(worldPos - _Center);
                 float h = (height - _InnerRadius) / (_OuterRadius - _InnerRadius);
 
                 // Add extra "whispy" detail towards the top edges of the cloud
@@ -245,7 +242,7 @@
                 return tex2Dlod(_BlueNoiseTex, float4(noiseUV, 0, 0)).r;
             }
 
-            float MarchLight(float3 origin, float2 screenUv)
+            float MarchLight(float3 origin, float2 screenUv, float sinAlpha, float cosAlpha)
             {
                 Ray sunRay;
                 sunRay.origin = origin;
@@ -268,7 +265,7 @@
                 for (int i = 0; i < numSteps; i++)
                 {
                     position += sunRay.dir * _SunStepSize;
-                    totalDensity += max(0.0, GetDensity(position) * _SunStepSize);
+                    totalDensity += max(0.0, GetDensity(position, sinAlpha, cosAlpha) * _SunStepSize);
                 }
 
                 // Calculate the light recieved to the point in the cloud
@@ -297,7 +294,12 @@
 
                 if (centerDistance > shadowCullingRadius) return float4(0.0, 0.0, 0.0, 0.0);
 
-                float shadowAlpha = 1-MarchLight(groundWorldPos, screenUv);
+                // Used for turbulence in the GetDensity function, precalculated to avoid repeated calculations
+                float lengthToAngle = 10.0 / _OuterRadius;
+                float sinAlpha = sin(_CloudTime * lengthToAngle);
+                float cosAlpha = cos(_CloudTime * lengthToAngle);
+
+                float shadowAlpha = 1-MarchLight(groundWorldPos, screenUv, sinAlpha, cosAlpha);
 
                 // Output shadow color blended smoothly by density alpha
                 fixed4 finalShadow = float4(0.0, 0.0, 0.0, 1.0);

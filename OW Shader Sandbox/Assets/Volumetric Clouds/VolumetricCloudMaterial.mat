@@ -51,7 +51,7 @@ Material:
     - _Density: 1
     - _DensityMultiplier: 1
     - _DensityThreshold: 0.8
-    - _ErosionStrength: 0
+    - _ErosionStrength: 0.3
     - _ForwardScatteringBias: 0.2
     - _InnerRadius: 285
     - _LightAbsorptionThroughCloud: 0.8

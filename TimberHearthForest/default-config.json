@@ -214,7 +214,7 @@
         "Low",
         "None"
       ],
-      "tooltip": "Controls the turbulence of the volumetric clouds"
+      "tooltip": "[DEPRECATED] Controls the turbulence of the volumetric clouds - as of most recent update, this does not affect the clouds' appearance"
     },
     "godRaySeparator": {
       "type": "separator",

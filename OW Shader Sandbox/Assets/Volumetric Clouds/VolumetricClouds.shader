@@ -170,78 +170,34 @@
                 return o;
             }
 
-            /*float hash(float3 p)
+            float4 SampleCloudTex(float3 uvw)
             {
-                p = frac(p * 0.3183099 + 0.1);
-                p *= 17.0;
-                return frac(p.x * p.y * p.z * (p.x + p.y + p.z));
+                return UNITY_SAMPLE_TEX3D_LOD(_CloudNoiseTex, frac(uvw), 0);
             }
-
-            float worley(float3 p)
-            {
-                float3 i = floor(p);
-                float3 f = frac(p);
-
-                float minDist = 1.0;
-
-                for (int x=-1; x<=1; x++)
-                for (int y=-1; y<=1; y++)
-                for (int z=-1; z<=1; z++)
-                {
-                    float3 cell = i + float3(x,y,z);
-                    float3 rand = frac(sin(dot(cell, float3(12.9898,78.233,37.719))) * 43758.5453);
-
-                    float3 diff = rand + float3(x,y,z) - f;
-                    minDist = min(minDist, dot(diff,diff));
-                }
-
-                return 1.0 - minDist;
-            }*/
 
             float2 Noise(float3 p)
             {
-                /*float3 i = floor(p);
-                float3 f = frac(p);
-
-                // 8 corners of cube
-                float n000 = hash(i + float3(0,0,0));
-                float n100 = hash(i + float3(1,0,0));
-                float n010 = hash(i + float3(0,1,0));
-                float n110 = hash(i + float3(1,1,0));
-                float n001 = hash(i + float3(0,0,1));
-                float n101 = hash(i + float3(1,0,1));
-                float n011 = hash(i + float3(0,1,1));
-                float n111 = hash(i + float3(1,1,1));
-
-                float3 u = f * f * (3.0 - 2.0 * f);
-
-                float nx00 = lerp(n000, n100, u.x);
-                float nx10 = lerp(n010, n110, u.x);
-                float nx01 = lerp(n001, n101, u.x);
-                float nx11 = lerp(n011, n111, u.x);
-
-                float nxy0 = lerp(nx00, nx10, u.y);
-                float nxy1 = lerp(nx01, nx11, u.y);
-
-                return worley(p) + lerp(nxy0, nxy1, u.z);*/
-
                 // Sample the 3D noise texture (significantly faster then generating noise on the go)
-                float3 uvw = p / _OuterRadius;
-                uvw = frac(uvw);
+                float3 uvw = p / max(_OuterRadius, 0.001);
 
-                float4 noise = UNITY_SAMPLE_TEX3D_LOD(_CloudNoiseTex, uvw, 0);
+                // Stretch along the x and z axis for jet streams
+                float spinStrength = saturate(uvw.y * uvw.y * uvw.y);
+
+                uvw.xz *= lerp(0.7, 0.4, spinStrength);
+                uvw.y *= lerp(1.25, 1.45, spinStrength);
+
+                float4 noise = SampleCloudTex(uvw + float3(0.873, -0.549, 0.891) * 0.008 * _CloudTime);
+                float4 detailNoise = SampleCloudTex(uvw * 4.753 + float3(0.284, 0.716, 0.423));
 
                 float base   = noise.r;
                 float edge   = noise.g;
                 float detail = noise.b;
                 float warp   = noise.a;
 
-                float density = base;
+                float density = base * 1.2 - detailNoise.r * 0.25;
+                float erosion = (detail + detailNoise.b * 1.5) * edge * _ErosionStrength;
 
-                // Erode edges only
-                density -= detail * edge * _ErosionStrength;
-
-                density = saturate(density);
+                density = saturate((density - erosion) * 1.12);
                 return float2(density, detail);
             }
 
@@ -263,12 +219,7 @@
                 );
 
                 float3 rotatedNoiseSamplePos = mul(yRotationMatrix, noiseSamplePos);
-                float3 movedNoiseSamplePos = noiseSamplePos + float3(sinAlpha, 0, cosAlpha) * 10.0;
-
-                float4 warpNoise = UNITY_SAMPLE_TEX3D_LOD(_CloudNoiseTex, frac(movedNoiseSamplePos * 0.00001 * _WarpScale), 0);
-                float3 distortOffset = float3(warpNoise.r - 0.5, warpNoise.g - 0.5, warpNoise.b - 0.5) * _CloudScale * _WarpStrength;
-
-                float2 noiseData = Noise(rotatedNoiseSamplePos + distortOffset);
+                float2 noiseData = Noise(rotatedNoiseSamplePos);
 
                 float density = noiseData.x;
                 float detail = noiseData.y;
@@ -441,7 +392,7 @@
                 // Sample the camera's depth texture
                 float2 uv = i.screenPos.xy / i.screenPos.w;
 
-                float2 texel = 1.0 / i.screenPos.w;
+                /*float2 texel = 1.0 / i.screenPos.w;
 
                 float2 uvOffsets[5] = {
                     float2(0.0 , 0.0),
@@ -470,12 +421,12 @@
                     float rawDepthSample = SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, offsetUV);
                     float linearDepthSample = LinearEyeDepth(rawDepthSample);
                     blurredDepth += weights[j] * linearDepthSample;
-                }
+                }*/
 
-                //float rawDepth = SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, uv);
-                //float linearDepth = LinearEyeDepth(rawDepth);
+                float rawDepth = SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, uv);
+                float linearDepth = LinearEyeDepth(rawDepth);
 
-                float linearDepth = blurredDepth;
+                //float linearDepth = blurredDepth;
 
                 //linearDepth = maxDepth;
                 
