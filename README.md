@@ -2,7 +2,7 @@
 
 <hr>
 
-<img width="1920" alt="Timber Hearth with Trees on its surface with clouds above" src="Images/cloudyRadioStation.png" />
+<img width="1920" alt="Timber Hearth with Trees on its surface with clouds above" src="Images/wideAngleCloudyRadioStation.png" />
 
 <hr>
 
@@ -26,13 +26,15 @@ For the easiest method of installation, use the [Outer Wilds Mod Manager](https:
 - The density of trees, grass, fireflies and clouds can be seperately customised
 - Tree hitboxes can be toggled on or off (be careful when you turning hitboxes on, you don't want to be inside a tree when this happens!)
 - Firefly timing can be changed to have them show during the day, night or day and night
-- The bird song can be toggled on or off (when enabled bird song can be heard in some of the trees during the day)
+- The bird song volume can be set (when not zero, bird song can be heard in some of the trees during the day)
 - The new geyser landing pad on Timber Hearth can be toggled on or off
 - The tree occlusion optimisation can be toggled on or off (when enabled this hides trees which are out of the camera's view helping to increase performance)
 - ```[EXPERIMENTAL]``` Volumetric clouds can be toggled on or off (when off the default plane clouds are used)
+- ```[EXPERIMENTAL]``` The volumetric cloud resolution can be adjusted (higher resolution means better looking clouds but at the cost of performance)
+- ```[EXPERIMENTAL]``` Legacy mode can be toggled on or off (when enabled the volumetric clouds will ignore the resolution setting and use the max resolution, this will fix some alpha issues in the current implementation, better to keep this disabled unless you are already using max resolution)
 - ```[EXPERIMENTAL]``` Volumetric cloud shadows can be enabled or disabled
-- ```[EXPERIMENTAL]``` Dynamic clouds can be enabled or disabled (when enabled the volumetric cloud coverage, size and turbulence changes over time)
-- ```[EXPERIMENTAL]``` The quality, size, sky coverage, turbulence and god ray quality of the volumetric clouds can be adjusted when not in dynamic mode (**WARNING**: god rays can impact performance significantly so I recommend leaving them off)
+- ```[EXPERIMENTAL]``` Dynamic clouds can be enabled or disabled (when enabled the volumetric cloud coverage and size changes over time)
+- ```[EXPERIMENTAL]``` The quality, size, sky coverage and god ray quality of the volumetric clouds can be adjusted (coverage and size can be set manually when not in dynamic mode) (**WARNING**: god rays can impact performance significantly so I recommend leaving them off)
 
 ## Timber Hearth Forest API
 
@@ -83,8 +85,8 @@ public interface ITimberHearthForestAPI
     public void SetVolumetricCloudScale(float scale);
     public float GetVolumetricCloudCoverage();
     public void SetVolumetricCloudCoverage(float coverage);
-    public float GetVolumetricCloudTurbulence();
-    public void SetVolumetricCloudTurbulence(float turbulence);
+    public float GetVolumetricCloudTurbulence();                // DEPRECATED - new clouds no longer use turbulence
+    public void SetVolumetricCloudTurbulence(float turbulence); // DEPRECATED - new clouds no longer use turbulence
     public bool GetDynamicWeatherEnabled();
     public void SetDynamicWeatherEnabled(bool enabled);
 }
@@ -108,23 +110,19 @@ Remember to add the `GameDev46.TimberHearthForest` mod as a dependency in your m
 
 <table>
   <tr>
-    <th><img width="1920" alt="Thick clouds over the surface of Timber Hearth" src="Images/cloudyDayTrees.png" /></th>
-    <th><img width="1920" alt="Misty mountain side launch pad" src="Images/mistyLandingPadNoShip.png" /></th>
+    <th><img width="1920" alt="Thick clouds over the surface of Timber Hearth" src="Images/wideAngleLargeCloud.png" /></th>
+    <th><img width="1920" alt="A long streak of thick cloud over Timber Hearth" src="Images/thickStreakCloud.png" /></th>
   </tr>
   <tr>
-    <th><img width="1920" alt="Misty mountain side launch pad with ship parked" src="Images/mistyLandingPad.png" /></t>
-    <th><img width="1920" alt="Clouds over the surface of Timber Hearth" src="Images/cloudyRadioStation.png" /></th>
+  <th><img width="1920" alt="Sunset clouds on Timber Hearth" src="Images/sunsetVillageClouds.png" /></th>
+    <th><img width="1920" alt="Thick clouds covering the trees on Timber Hearth" src="Images/wideAngleCloudyRadioStation.png" /></th>
   </tr>
   <tr>
-    <th><img width="1920" alt="Thick clouds over Timber Hearth obscure distant geyser" src="Images/cloudyGeyser.png" /></th>
-    <th><img width="1920" alt="Clouds on Timber Hearth obscure distant geyser" src="Images/cloudyGeyserDarker.png" /></th>
+    <th><img width="1920" alt="Multiple thick jet streams of clouds over the Timber Hearth Village" src="Images/playerStreakCloudVillage.png" /></th>
+    <th><img width="1920" alt="View from a mountain top blocked by thick clouds" src="Images/cloudyMountainTop.png" /></th>
   </tr>
   <tr>
-    <th><img width="1920" alt="High up perspective of clouds covering Timber Hearth" src="Images/cloudyDayTHWideShot.png" /></th>
-    <th><img width="1920" alt="Large white clouds in the sky above the observatory on Timber Hearth" src="Images/landingPadgeyserCloud.png" /></th>
-  </tr>
-  <tr>
-    <th><img width="1920" alt="Thick clouds over Timber Hearth's Cliffs" src="Images/godRayMountainHeavyCloudOld.png" /></th>
-    <th><img width="1920" alt="Looking above the trees from the surface of Timber Hearth at the sun in the sky" src="Images/GDandAttlerockHorizonTreesDay.png"/></th>
+    <th><img width="1920" alt="Thick clouds over Timber Hearth's cliffs" src="Images/godRayMountainHeavyCloudOld.png" /></th>
+    <th><img width="1920" alt="Giant's Deep and The Attlerock sitting above the trees on Timber Hearth" src="Images/GDandAttlerockHorizonTreesDay.png"/></th>
   </tr>
 </table>

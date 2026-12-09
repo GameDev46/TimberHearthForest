@@ -1200,6 +1200,8 @@ namespace TimberHearthForest
 
         public void SetVolumetricCloudOuterRadius(float radius)
         {
+            if (radius < 0.001f) radius = 0.001f;
+
             foreach ((GameObject cloud, GameObject shadowCloud) in volumetricCloudObjects)
             {
                 Material cloudMat = cloud.GetComponent<MeshRenderer>()?.material;
@@ -1225,6 +1227,8 @@ namespace TimberHearthForest
 
         public void SetVolumetricCloudInnerRadius(float radius)
         {
+            if (radius < 0.001f) radius = 0.001f;
+
             foreach ((GameObject cloud, GameObject shadowCloud) in volumetricCloudObjects)
             {
                 Material cloudMat = cloud.GetComponent<MeshRenderer>()?.material;
